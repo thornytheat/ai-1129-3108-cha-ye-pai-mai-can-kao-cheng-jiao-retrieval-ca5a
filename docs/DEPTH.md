@@ -12,6 +12,7 @@
 | M4 | comparable_gate | 业务硬约束与裁决理由 | `src/tealots/comparable_gate/rules.py` | `tests/test_comparable_gate.py` |
 | M5 | weighted_estimate | 业务价值重排和结果摘要 | `src/tealots/weighted_estimate/scoring.py` | `tests/test_weighted_estimate.py` |
 | M6 | valuation_review | 批内守恒、基线对比与结果复核 | `src/tealots/valuation_review/metrics.py` | `tests/test_valuation_review.py` |
+| M7 | succession_ruling | 排序接班裁决、标签版本与补标调度 | `src/tealots/succession_ruling/analysis.py` | `tests/test_succession_ruling.py` |
 
 ## 风险与验证
 
@@ -24,3 +25,7 @@
 | TRAP-50 | 把关键词与业务原始得分直接相加 | `src/tealots/terroir_similarity/matching.py` | `tests/test_terroir_similarity.py::test_rank_fusion_is_scale_invariant` |
 | TRAP-43 | 无正例单据评估除零 | `src/tealots/valuation_review/metrics.py` | `tests/test_valuation_review.py::test_empty_truth_kept_as_separate_slice` |
 | TRAP-53 | 回放顺序改变单据得分 | `src/tealots/valuation_review/metrics.py` | `tests/test_valuation_review.py::test_batch_does_not_change_short_request` |
+| TRAP-61 | 上游成交版本更新后误用旧标签 | `src/tealots/succession_ruling/labels.py` | `tests/test_succession_ruling.py::test_upstream_revision_expires_label` |
+| TRAP-62 | 补标重跑覆盖已签发裁决 | `src/tealots/succession_ruling/book.py` | `tests/test_succession_ruling.py::test_issued_ruling_cannot_be_overwritten` |
+| TRAP-63 | 新旧排序用了不同快照或截位 | `src/tealots/succession_ruling/service.py` | `tests/test_succession_ruling.py::test_paired_rankings_share_snapshot_and_cutoff` |
+| TRAP-64 | 补标名额由人工指定而非系统安排 | `src/tealots/succession_ruling/analysis.py` | `tests/test_succession_ruling.py::test_plan_picks_largest_swing_with_one_slot` |

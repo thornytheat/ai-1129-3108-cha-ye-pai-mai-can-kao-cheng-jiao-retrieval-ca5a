@@ -8,25 +8,41 @@ from .scoring import utility,postprocess
 BUSINESS_MIX=0.83
 REPEAT_COST=0.045
 
+# 排序版本档案：v1 为现行在线排序，v2 为待接班候选
+RANKER_PROFILES={'v1':{'mix':BUSINESS_MIX,'repeat_cost':REPEAT_COST},
+                 'v2':{'mix':0.9,'repeat_cost':0.02}}
+DEFAULT_RANKER='v1'
 
-def queues(rules,context):
+
+def ranker_params(profile):
+    if profile not in RANKER_PROFILES:
+        raise ValueError(f'未知排序版本 {profile}')
+    mix=RANKER_PROFILES[profile]['mix']
+    repeat_cost=RANKER_PROFILES[profile]['repeat_cost']
+    if not 0<=mix<=1 or not 0<=repeat_cost<1:
+        raise ValueError('排序参数超界')
+    return mix,repeat_cost
+
+
+def queues(rules,context,mix=BUSINESS_MIX):
     streams=defaultdict(list)
     for comparability in rules.admitted:
         benefit,deductions=utility(comparability.business_row,context,comparability.evidence)
         if not isfinite(benefit) or not 0<=benefit<=1+1e-10:
             raise ValueError('业务得分无效')
         prop=comparability.relevance
-        score=BUSINESS_MIX*benefit+(1-BUSINESS_MIX)*prop
+        score=mix*benefit+(1-mix)*prop
         option=ComparisonLot(comparability.key,comparability.title,comparability.group,comparability.revision,score,prop,benefit,dict(comparability.evidence,**deductions))
         streams[comparability.group].append(option)
     return {name:iter(sorted(options,key=lambda x:(-x.score,-x.utility,x.key))) for name,options in streams.items()}
 
 
-def select(request,business):
-    by_group=queues(business,request.comparable_profile)
+def select(request,business,profile=DEFAULT_RANKER):
+    mix,repeat_cost=ranker_params(profile)
+    by_group=queues(business,request.comparable_profile,mix)
     recent=Counter()
     def entry(option):
-        discount=(1-REPEAT_COST)**recent[option.group]
+        discount=(1-repeat_cost)**recent[option.group]
         return (-option.score*discount,-option.utility,option.key,option)
     next_in_group=[entry(next(values)) for values in by_group.values()]
     heapify(next_in_group)

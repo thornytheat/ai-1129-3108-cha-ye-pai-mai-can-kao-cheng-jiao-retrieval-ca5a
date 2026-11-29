@@ -4,19 +4,19 @@ from .valuation_request.service import parse,describe_request
 from .hammer_register.service import snapshot,snapshot_receipt
 from .terroir_similarity.service import retrieve
 from .comparable_gate.service import assess,review_matrix
-from .weighted_estimate.service import select,text_baseline,shortlist_tradeoffs
+from .weighted_estimate.service import select,text_baseline,shortlist_tradeoffs,DEFAULT_RANKER
 from .valuation_review.service import trace,evaluate_results
 from .settings import case_records,source_records
 
 
-class SearchPipeline(namedtuple('SearchPipeline','request view recall eligibility selection')):
+class SearchPipeline(namedtuple('SearchPipeline','request view recall eligibility selection ranker')):
     __slots__=()
 
     def receipt(self):
-        query,view,found,gated,picked=self
+        query,view,found,gated,picked,ranker=self
         audit=trace(query,view,found,gated,picked)
         rows=picked.as_receipt()
-        return dict(rows,audit=audit,rejections=list(map(lambda mark:mark.as_receipt(),gated.rejected)),
+        return dict(rows,audit=audit,ranking_profile=ranker,rejections=list(map(lambda mark:mark.as_receipt(),gated.rejected)),
                     baseline=text_baseline(gated,found,query.top_k),review_by_dimension=review_matrix(gated),tradeoffs=shortlist_tradeoffs(picked))
 
     def stage(self,step):
@@ -28,12 +28,12 @@ class SearchPipeline(namedtuple('SearchPipeline','request view recall eligibilit
         return self.receipt() if step=='audit' else pieces[step].as_receipt()
 
 
-def run_search(payload, records):
+def run_search(payload, records, ranker=DEFAULT_RANKER):
     query=parse(payload)
     catalog=snapshot(records,query.as_of)
     candidates=retrieve(query,catalog)
     decisions=assess(query,catalog,candidates)
-    return SearchPipeline(query,catalog,candidates,decisions,select(query,decisions))
+    return SearchPipeline(query,catalog,candidates,decisions,select(query,decisions,profile=ranker),ranker)
 
 
 def replay(examples,catalog,cutoff=5):
@@ -55,6 +55,6 @@ def sample_case(wanted):
         raise KeyError(wanted) from None
 
 
-def sample_run(wanted):
+def sample_run(wanted, ranker=DEFAULT_RANKER):
     preset=sample_case(wanted)
-    return run_search(preset['request'],source_records())
+    return run_search(preset['request'],source_records(),ranker)

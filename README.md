@@ -35,3 +35,8 @@ docker compose exec -T app python -m tealots.cli evaluate --cutoff 5
 | `comparable_gate` | `/api/v1/comparable_gate` |
 | `weighted_estimate` | `/api/v1/weighted_estimate` |
 | `valuation_review` | `/api/v1/valuation_review` |
+| `succession_ruling` | `/api/v1/succession` |
+
+## 排序接班评估
+
+`POST /api/v1/succession` 对一批审价申请并行评估新旧两版排序：两序共用同一份成交快照与相同截位，新排序须整批有净提升且逐单不降才签发接班裁决；未标项还能翻转结论时暂缓切换，并按名额给出系统安排的补标计划。已签发裁决见 `GET /api/v1/succession/rulings`，在线检索按最新裁决使用对应排序（回执含 `ranking_profile`）。CLI 对应命令为 `python -m tealots.cli succeed`。
